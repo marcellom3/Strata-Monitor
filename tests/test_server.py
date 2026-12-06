@@ -71,7 +71,7 @@ class StrataExtractionTest(unittest.TestCase):
         self.assertEqual(result["requests"], 0)
         self.assertEqual(result["tok_s"], 123.65)
         self.assertIsNone(result["prefill_tok_s"])
-        # 369480 / 420636 * 100 = 87.8499...
+        # 369480 / 420636 * 100 = 87.8384...
         self.assertAlmostEqual(result["cache_hit_pct"], 87.85, places=1)
         # 3807 / 4940 * 100 = 77.0647...
         self.assertAlmostEqual(result["mtp_pct"], 77.06, places=1)
@@ -120,6 +120,18 @@ class StrataExtractionTest(unittest.TestCase):
                             "prefill_tok_s", "cache_hit_pct", "mtp_pct", "ctx_used"):
                     self.assertIsNone(result[key], f"{key} deveria ser None")
                 self.assertEqual(result["requests"], 0)
+
+    def test_extract_strata_partial_totals(self):
+        # Quebra que este teste pega: numerador ausente com denominador
+        # presente levantava TypeError dentro de extract_strata; o
+        # fetch_strata engolia na broad-except e devolvia None — Strata
+        # online reportado como offline em silêncio (Review Focus #2,
+        # forma PARCIAL do JSON; achado I-1 da revisão final).
+        sample = copy.deepcopy(STRATA_SAMPLE)
+        sample["totals"] = {"prompt_tokens": 420636, "drafts_offered": 4940}
+        result = server.extract_strata(sample, None)
+        self.assertIsNone(result["cache_hit_pct"])
+        self.assertIsNone(result["mtp_pct"])
 
 
 class SystemExtractionTest(unittest.TestCase):

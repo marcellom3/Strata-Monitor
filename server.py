@@ -245,6 +245,8 @@ def extract_strata(m, prev):
 
     prompt_tokens = totals.get("prompt_tokens")
     offered = totals.get("drafts_offered")
+    reused = totals.get("reused")
+    accepted = totals.get("drafts_accepted")
     live_prompt = live.get("prompt_tokens")
     live_gen = live.get("generated")
     if busy and live_prompt is not None and live_gen is not None:
@@ -269,8 +271,10 @@ def extract_strata(m, prev):
                     + (1 if busy else 0),
         "tok_s": live.get("tok_s"),
         "prefill_tok_s": prefill,
-        "cache_hit_pct": (totals.get("reused") / prompt_tokens * 100) if prompt_tokens else None,
-        "mtp_pct": (totals.get("drafts_accepted") / offered * 100) if offered else None,
+        "cache_hit_pct": (reused / prompt_tokens * 100)
+                        if (prompt_tokens and reused is not None) else None,
+        "mtp_pct": (accepted / offered * 100)
+                   if (offered and accepted is not None) else None,
         "ctx_used": ctx_used,
     }
 
