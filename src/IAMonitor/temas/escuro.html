@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="tema-nome" content="Escuro">
+<link rel="icon" href="data:,">
 <title>IA-Monitor</title>
 <style>
   :root {
@@ -104,13 +105,30 @@
     margin-bottom: 6px; display: flex; align-items: center; gap: 7px; white-space: nowrap;
   }
   .card-title::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); flex-shrink: 0; }
-  .ph { font-family: var(--font-mono); font-size: 21px; font-weight: 700; color: var(--text-muted); }
+
+  /* ---- KPIs / linhas / barras / chips ---- */
+  .kpi { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .kpi .u { font-size: .5em; font-weight: 600; color: var(--text-muted); margin-left: 4px; }
+  .xl { font-size: 38px; }
+  .lg { font-size: 27px; }
+  .md { font-size: 21px; }
+  .lbl { font-size: 11.5px; font-weight: 550; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); margin-top: 2px; }
+  .sm { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .bar-bg { width: 100%; height: 8px; background: rgba(148, 163, 190, 0.12); border-radius: 5px; margin-top: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.4s ease; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); color: var(--text-secondary); }
+  .chip.on { color: #062b1d; background: var(--green); border-color: var(--green); box-shadow: 0 0 10px rgba(0, 255, 157, 0.4); }
+  .chip.info { color: #241a00; background: var(--amber); border-color: var(--amber); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
   /* ---- Tabela de requests ---- */
-  .tbl-card { flex: 0 0 118px; padding: 8px 16px; display: flex; flex-direction: column; overflow: hidden; }
-  table.req { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .tbl-card { flex: 0 0 146px; padding: 8px 16px; display: flex; flex-direction: column; overflow: hidden; }
+  table.req { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
   table.req th { text-align: left; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); font-weight: 650; padding: 2px 8px 4px 0; border-bottom: 1px solid var(--border); }
-  table.req td { padding: 3px 8px 3px 0; border-bottom: 1px solid rgba(148, 163, 190, 0.07); color: var(--text); white-space: nowrap; }
+  table.req td { padding: 1px 8px 1px 0; border-bottom: 1px solid rgba(148, 163, 190, 0.07); color: var(--text); white-space: nowrap; }
+  table.req td.mut { color: var(--text-secondary); }
 
   /* ---- Telemetria ---- */
   .telemetry { flex: 0 0 62px; display: grid; grid-template-columns: 190px 1fr; align-items: stretch; overflow: hidden; }
@@ -143,12 +161,75 @@
   </div>
 
   <div class="grid">
-    <div class="card glass"><div class="card-title">Modelo</div><div class="ph">--</div></div>
-    <div class="card glass"><div class="card-title">Velocidade</div><div class="ph">--</div></div>
-    <div class="card glass"><div class="card-title">GPU</div><div class="ph">--</div></div>
-    <div class="card glass"><div class="card-title">Memória</div><div class="ph">--</div></div>
-    <div class="card glass"><div class="card-title">Contexto</div><div class="ph">--</div></div>
-    <div class="card glass"><div class="card-title">Sistema</div><div class="ph">--</div></div>
+    <div class="card glass">
+      <div class="card-title">Modelo</div>
+      <div class="mono" id="mModel" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">--</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+        <span class="chip" id="mState">--</span><span class="sm" id="mQueued"></span>
+      </div>
+      <div class="sm" id="mTech" style="margin-top:6px;">--</div>
+      <div class="sm" id="mFoot">--</div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">Velocidade</div>
+      <div class="row">
+        <span class="kpi xl" id="vDecode">--<span class="u">t/s</span></span>
+        <span class="kpi lg" id="vPrefill">--<span class="u">t/s</span></span>
+      </div>
+      <div class="row">
+        <span class="lbl">Decode · média exec.</span>
+        <span class="lbl">Prefill · agora</span>
+      </div>
+      <div class="sm" id="vWindow" style="margin-top:5px;">--</div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">GPU</div>
+      <div class="kpi xl" id="gUtil">--<span class="u">%</span></div>
+      <svg id="gSpark" viewBox="0 0 300 34" preserveAspectRatio="none" style="width:100%;height:34px;margin-top:4px;"></svg>
+      <div class="row" style="margin-top:2px;"><span class="sm" id="gTemp">-- °C</span><span class="sm" id="gPower">-- / -- W</span></div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">Memória</div>
+      <div class="row"><span class="lbl" style="margin-top:0;">VRAM</span><span class="sm" id="memVramPct">--%</span></div>
+      <div class="kpi md" id="memVram">-- / --<span class="u">GB</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barVram" style="width:0%"></div></div>
+      <div class="row" style="margin-top:6px;"><span class="lbl" style="margin-top:0;">RAM</span><span class="sm" id="memRamPct">--%</span></div>
+      <div class="kpi md" id="memRam">-- / --<span class="u">GB</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barRam" style="width:0%"></div></div>
+      <div class="sm" id="memExperts" style="margin-top:5px;">--</div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">Contexto</div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <svg width="86" height="86" viewBox="0 0 90 90" style="flex-shrink:0;">
+          <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(148,163,190,.15)" stroke-width="10"></circle>
+          <circle id="segCached" cx="45" cy="45" r="36" fill="none" stroke="#00e5ff" stroke-width="10" stroke-dasharray="0 226.2" stroke-dashoffset="0" transform="rotate(-90 45 45)" style="opacity:0"></circle>
+          <circle id="segRead" cx="45" cy="45" r="36" fill="none" stroke="#ffb020" stroke-width="10" stroke-dasharray="0 226.2" stroke-dashoffset="0" transform="rotate(-90 45 45)" style="opacity:0"></circle>
+          <circle id="segAnswer" cx="45" cy="45" r="36" fill="none" stroke="#c04bff" stroke-width="10" stroke-dasharray="0 226.2" stroke-dashoffset="0" transform="rotate(-90 45 45)" style="opacity:0"></circle>
+          <text id="ctxPct" x="45" y="43" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700" font-family="var(--font-mono)">--</text>
+          <text id="ctxSub" x="45" y="57" text-anchor="middle" fill="var(--text-muted)" font-size="9" font-family="var(--font-mono)">-- / --</text>
+        </svg>
+        <div style="flex:1;min-width:0;">
+          <div class="row"><span class="sm"><span style="color:#00e5ff">■</span> Cached</span><span class="sm" id="legCached">--</span></div>
+          <div class="row"><span class="sm"><span style="color:#ffb020">■</span> Lendo</span><span class="sm" id="legRead">--</span></div>
+          <div class="row"><span class="sm"><span style="color:#c04bff">■</span> Resposta</span><span class="sm" id="legAnswer">--</span></div>
+          <div class="row"><span class="sm"><span style="color:var(--text-muted)">■</span> Livre</span><span class="sm" id="legFree">--</span></div>
+        </div>
+      </div>
+      <div class="sm" id="ctxConv" style="margin-top:5px;">--</div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">Sistema</div>
+      <div class="row"><span class="kpi lg" id="sCpu">--<span class="u">%</span></span><span class="sm">CPU</span></div>
+      <div class="sm" id="sNvme" style="margin-top:4px;">--</div>
+      <div class="sm" id="sPcie">--</div>
+      <div class="sm" id="sCpuName" style="margin-top:4px;color:var(--text-muted);font-size:11.5px;">--</div>
+    </div>
   </div>
 
   <div class="tbl-card glass">
@@ -171,24 +252,186 @@
 </div>
 
 <script>
+const $ = id => document.getElementById(id);
+const GiB = 1024 * 1024 * 1024;
+const MiB = 1024 * 1024;
+const STATE_LABELS = { idle: 'ociosa', reading: 'lendo', generating: 'gerando', unloaded: 'descarregado', queued: 'na fila' };
+
 function pad2(n) { return String(n).padStart(2, '0'); }
+function fmt(v, d) { if (v === null || v === undefined || isNaN(v)) return '--'; return Number(v).toFixed(d); }
+function kfmt(v) { return v >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v)); }
 
 function updateClock() {
   const now = new Date();
-  document.getElementById('clock').innerText = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
-  document.getElementById('date').innerText = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear();
+  $('clock').innerText = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+  $('date').innerText = pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear();
+}
+
+function sparkGpu(el, arr) {
+  const w = 300, h = 34;
+  if (!arr || arr.length < 2) { el.innerHTML = ''; return; }
+  const pts = arr.map((v, i) => [i * (w / (arr.length - 1)), h - (Math.min(v, 100) / 100) * h]);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  el.innerHTML =
+    '<defs><linearGradient id="gspGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="rgba(0,229,255,0.18)"/><stop offset="1" stop-color="rgba(0,229,255,0)"/>' +
+    '</linearGradient></defs>' +
+    '<path d="M0,' + h + ' L' + line.split(' ').join(' L') + ' L' + w + ',' + h + ' Z" fill="url(#gspGrad)"/>' +
+    '<polyline points="' + line + '" fill="none" stroke="rgba(0,229,255,0.9)" stroke-width="2"/>';
+}
+
+function sparklineDraw(canvas, data) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(148, 163, 190, 0.08)';
+  ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    const y = Math.round(h * (1 - f)) + 0.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  });
+  if (!data || data.length < 2) return;
+  const max = 100;
+  const step = w / (data.length - 1);
+  const pts = data.map((v, i) => [i * step, h - (Math.min(v, max) / max) * h]);
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.lineTo(pts[pts.length - 1][0], h); ctx.lineTo(0, h); ctx.closePath();
+  const fill = ctx.createLinearGradient(0, 0, 0, h);
+  fill.addColorStop(0, 'rgba(0, 229, 255, 0.18)');
+  fill.addColorStop(1, 'rgba(0, 229, 255, 0)');
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function render(d) {
+  const last = (d.requests && d.requests.length) ? d.requests[0] : null;
+  const eng = d.engine || {}, live = d.live || {}, tot = d.totals || {}, hw = d.hardware || {},
+        hws = d.hardware_static || {}, hist = d.history || {}, conv = d.conversation_cache || {};
+
+  // Modelo
+  $('mModel').innerText = eng.model || '--';
+  const st = live.state;
+  $('mState').innerText = st ? (STATE_LABELS[st] || st) : '--';
+  $('mState').className = 'chip' + (st === 'reading' || st === 'generating' ? ' info' : '');
+  $('mQueued').innerText = live.queued > 0 ? live.queued + ' na fila' : '';
+  $('mTech').innerText = 'KV ' + (eng.kv ?? '--') + ' · spec ' + (eng.spec ?? '--') + ' · MTP máx ' + (eng.mtp_max ?? '--');
+  const cache = tot.prompt_tokens > 0 ? (tot.reused / tot.prompt_tokens * 100).toFixed(1) : '--';
+  let desde = '--';
+  if (tot.since != null) { const dt = new Date(tot.since * 1000); desde = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()); }
+  $('mFoot').innerText = (tot.requests ?? '--') + ' requests · cache ' + cache + '% · desde ' + desde;
+
+  // Velocidade
+  const decode = (live.state === 'generating' && live.tok_s != null) ? live.tok_s
+    : (tot.decode_ms > 0 ? tot.output_tokens / (tot.decode_ms / 1000)
+    : (last ? last.decode_tok_s : null));
+  $('vDecode').innerHTML = fmt(decode, 1) + '<span class="u">t/s</span>';
+  const prefill = live.prefill_tok_s_mean != null ? live.prefill_tok_s_mean
+    : (tot.prompt_ms > 0 ? (tot.prompt_tokens - tot.reused) / (tot.prompt_ms / 1000)
+    : (last && last.prompt_ms > 0 ? last.prompt_tokens / (last.prompt_ms / 1000) : null));
+  $('vPrefill').innerHTML = fmt(prefill, 0) + '<span class="u">t/s</span>';
+  const tks = (hist.tok_s || []).filter(v => v != null && !isNaN(v));
+  $('vWindow').innerText = tks.length
+    ? 'janela 60 s · máx ' + fmt(Math.max(...tks), 0) + ' · mín ' + fmt(Math.min(...tks), 0) + ' t/s'
+    : 'janela 60 s · máx -- · mín -- t/s';
+
+  // GPU
+  $('gUtil').innerHTML = fmt(hw.gpu_util, 0) + '<span class="u">%</span>';
+  sparkGpu($('gSpark'), hist.gpu_util);
+  $('gTemp').innerText = fmt(hw.gpu_temp, 0) + ' °C';
+  $('gPower').innerText = fmt(hw.gpu_power, 0) + ' / ' + fmt(hw.gpu_power_limit, 0) + ' W';
+
+  // Memória
+  const vp = hw.gpu_mem_total ? Math.round(hw.gpu_mem_used / hw.gpu_mem_total * 100) : null;
+  $('memVramPct').innerText = vp != null ? vp + '%' : '--%';
+  $('memVram').innerHTML = fmt(hw.gpu_mem_used / GiB, 1) + ' / ' + fmt(hw.gpu_mem_total / GiB, 1) + '<span class="u">GB</span>';
+  $('barVram').style.width = (vp || 0) + '%';
+  const rp = hw.ram_total ? Math.round(hw.ram_used / hw.ram_total * 100) : null;
+  $('memRamPct').innerText = rp != null ? rp + '%' : '--%';
+  $('memRam').innerHTML = fmt(hw.ram_used / GiB, 1) + ' / ' + fmt(hw.ram_total / GiB, 1) + '<span class="u">GB</span>';
+  $('barRam').style.width = (rp || 0) + '%';
+  $('memExperts').innerText = eng.expert_slots != null
+    ? 'experts em VRAM: ' + eng.expert_slots.toLocaleString('pt-BR') + ' (' + ((eng.expert_cache_mib ?? 0) / 1024).toFixed(1) + ' GB)'
+    : 'experts em VRAM: --';
+
+  // Contexto (mesma matemática do contextParts do Strata)
+  const ctx = eng.max_context || 0;
+  let cached = 0, read = 0, answer = 0;
+  if (live.state === 'reading' || live.state === 'generating') {
+    const p = live.prompt_tokens || 0;
+    cached = Math.min(live.reused || 0, p);
+    read = live.state === 'generating' ? p - cached
+         : Math.min(Math.max(0, (live.prompt_read || 0) - cached), p - cached);
+    answer = live.state === 'generating' ? Math.max(0, live.generated || 0) : 0;
+  } else if (live.state === 'idle' && last && !(eng.gen != null && last.gen != null && last.gen !== eng.gen)) {
+    cached = (last.prompt_tokens || 0) + (last.output_tokens || 0);
+  }
+  const used = cached + read + answer;
+  const scale = ctx > 0 && used > ctx ? ctx / used : 1;
+  const pct = ctx ? Math.round(Math.min(1, used / ctx) * 100) : null;
+  const tone = ctx > 0 && used > ctx ? 'danger' : (pct != null && pct >= 85 ? 'warn' : '');
+  const C = 226.2;
+  let at = 0;
+  for (const [id, part] of [['segCached', cached], ['segRead', read], ['segAnswer', answer]]) {
+    const len = ctx ? C * part * scale / ctx : 0;
+    const el = $(id);
+    el.setAttribute('stroke-dasharray', len.toFixed(1) + ' ' + C);
+    el.setAttribute('stroke-dashoffset', (-at).toFixed(1));
+    el.style.opacity = len >= 1 ? '1' : '0';
+    at += len;
+  }
+  $('ctxPct').innerText = pct == null ? '--' : pct + '%';
+  $('ctxPct').style.fill = tone === 'danger' ? 'var(--red)' : tone === 'warn' ? 'var(--amber)' : 'var(--text)';
+  $('ctxSub').innerText = ctx ? kfmt(used) + ' / ' + kfmt(ctx) : '-- / --';
+  $('legCached').innerText = ctx ? kfmt(cached) : '--';
+  $('legRead').innerText = ctx ? kfmt(read) : '--';
+  $('legAnswer').innerText = ctx ? kfmt(answer) : '--';
+  $('legFree').innerText = ctx ? kfmt(Math.max(0, ctx - used)) : '--';
+  $('ctxConv').innerText = conv.bytes != null
+    ? 'conv cache: ' + Math.round(conv.bytes / MiB) + ' MiB · ' + (conv.slots ?? '--') + ' slots · ' + (conv.parked ?? '--') + ' parked'
+    : 'conv cache: --';
+
+  // Sistema
+  $('sCpu').innerHTML = fmt(hw.cpu, 0) + '<span class="u">%</span>';
+  $('sNvme').innerText = 'NVMe R ' + fmt(hw.disk_read_mb, 1) + ' / W ' + fmt(hw.disk_write_mb, 1) + ' MB/s';
+  $('sPcie').innerText = 'PCIe ' + (hw.gpu_pcie_gen ?? '--') + ' ×' + (hw.gpu_pcie_width ?? '--') +
+    ' · RX ' + fmt(hw.gpu_pcie_rx_mb, 1) + ' / TX ' + fmt(hw.gpu_pcie_tx_mb, 1) + ' MB/s';
+  $('sCpuName').innerText = (hws.cpu_name || '--') + ' · ' + (hws.cores ?? '--') + 'c/' + (hws.threads ?? '--') + 't';
+
+  // Tabela de requests (mais novo primeiro; últimas 6)
+  const reqs = (d.requests || []).slice(0, 6);
+  $('reqBody').innerHTML = reqs.length ? reqs.map(r => {
+    const t = new Date(r.time * 1000);
+    const num = v => v != null ? v.toLocaleString('pt-BR') : '--';
+    return '<tr><td class="mut">' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds()) + '</td>' +
+      '<td>' + (r.finish ?? '--') + '</td>' +
+      '<td>' + num(r.prompt_tokens) + '</td>' +
+      '<td>' + num(r.reused) + '</td>' +
+      '<td>' + num(r.output_tokens) + '</td>' +
+      '<td>' + fmt(r.decode_tok_s, 1) + '</td>' +
+      '<td>' + (r.hit_rate != null ? (r.hit_rate * 100).toFixed(1) + '%' : '--') + '</td>' +
+      '<td>' + fmt(r.duration_s, 1) + ' s</td></tr>';
+  }).join('') : '<tr><td colspan="8" class="mut">—</td></tr>';
+
+  // Telemetria
+  sparklineDraw($('sparkline'), hist.gpu_util || []);
 }
 
 async function tick() {
   try {
     const r = await (await fetch('/api/metrics')).json();
-    document.getElementById('dot').className = 'dot ' + (r.online ? 'on' : 'off');
+    $('dot').className = 'dot ' + (r.online ? 'on' : 'off');
+    if (r.data == null) { render({}); return; }
+    render(r.data);
   } catch (e) {
     console.error('Falha ao buscar /api/metrics', e);
   }
 }
 
-document.getElementById('themeToggle').addEventListener('click', () => {
+$('themeToggle').addEventListener('click', () => {
   const next = document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro';
   fetch('/api/tema', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: next }) }).then(() => location.reload());
 });
@@ -199,3 +442,5 @@ setInterval(tick, 500);
 </script>
 </body>
 </html>
+
+
