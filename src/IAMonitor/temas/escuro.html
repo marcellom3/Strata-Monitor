@@ -99,10 +99,10 @@
 
   /* ---- Grid de cards ---- */
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1.1fr .95fr 1.2fr 1.25fr 1.05fr; gap: 10px; }
-  .card { padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; min-width: 0; }
+  .card { padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; min-width: 0; }
   .card-title {
     font-size: 13px; font-weight: 650; letter-spacing: 2px; text-transform: uppercase; color: var(--text-secondary);
-    margin-bottom: 6px; display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    margin-bottom: 4px; display: flex; align-items: center; gap: 7px; white-space: nowrap;
   }
   .card-title::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); flex-shrink: 0; }
 
@@ -115,7 +115,7 @@
   .lbl { font-size: 11.5px; font-weight: 550; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); margin-top: 2px; }
   .sm { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .bar-bg { width: 100%; height: 8px; background: rgba(148, 163, 190, 0.12); border-radius: 5px; margin-top: 5px; overflow: hidden; }
+  .bar-bg { width: 100%; height: 8px; background: rgba(148, 163, 190, 0.12); border-radius: 5px; margin-top: 4px; overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--cyan), var(--purple)); transition: width 0.4s ease; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
     text-transform: uppercase; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); color: var(--text-secondary); }
@@ -124,10 +124,10 @@
   .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
   /* ---- Tabela de requests ---- */
-  .tbl-card { flex: 0 0 146px; padding: 8px 16px; display: flex; flex-direction: column; overflow: hidden; }
+  .tbl-card { flex: 0 0 164px; padding: 8px 16px; display: flex; flex-direction: column; overflow: hidden; }
   table.req { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
   table.req th { text-align: left; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); font-weight: 650; padding: 2px 8px 4px 0; border-bottom: 1px solid var(--border); }
-  table.req td { padding: 1px 8px 1px 0; border-bottom: 1px solid rgba(148, 163, 190, 0.07); color: var(--text); white-space: nowrap; }
+  table.req td { padding: 0 8px 0 0; border-bottom: 1px solid rgba(148, 163, 190, 0.07); color: var(--text); white-space: nowrap; }
   table.req td.mut { color: var(--text-secondary); }
 
   /* ---- Telemetria ---- */
@@ -196,10 +196,10 @@
       <div class="row"><span class="lbl" style="margin-top:0;">VRAM</span><span class="sm" id="memVramPct">--%</span></div>
       <div class="kpi md" id="memVram">-- / --<span class="u">GB</span></div>
       <div class="bar-bg"><div class="bar-fill" id="barVram" style="width:0%"></div></div>
-      <div class="row" style="margin-top:6px;"><span class="lbl" style="margin-top:0;">RAM</span><span class="sm" id="memRamPct">--%</span></div>
+      <div class="row" style="margin-top:5px;"><span class="lbl" style="margin-top:0;">RAM</span><span class="sm" id="memRamPct">--%</span></div>
       <div class="kpi md" id="memRam">-- / --<span class="u">GB</span></div>
       <div class="bar-bg"><div class="bar-fill" id="barRam" style="width:0%"></div></div>
-      <div class="sm" id="memExperts" style="margin-top:5px;">--</div>
+      <div class="sm" id="memExperts" style="margin-top:4px;">--</div>
     </div>
 
     <div class="card glass">
@@ -383,9 +383,9 @@ function render(d) {
     el.style.opacity = len >= 1 ? '1' : '0';
     at += len;
   }
-  $('ctxPct').innerText = pct == null ? '--' : pct + '%';
+  $('ctxPct').textContent = pct == null ? '--' : pct + '%';
   $('ctxPct').style.fill = tone === 'danger' ? 'var(--red)' : tone === 'warn' ? 'var(--amber)' : 'var(--text)';
-  $('ctxSub').innerText = ctx ? kfmt(used) + ' / ' + kfmt(ctx) : '-- / --';
+  $('ctxSub').textContent = ctx ? kfmt(used) + ' / ' + kfmt(ctx) : '-- / --';
   $('legCached').innerText = ctx ? kfmt(cached) : '--';
   $('legRead').innerText = ctx ? kfmt(read) : '--';
   $('legAnswer').innerText = ctx ? kfmt(answer) : '--';
@@ -427,6 +427,7 @@ async function tick() {
     if (r.data == null) { render({}); return; }
     render(r.data);
   } catch (e) {
+    $('dot').className = 'dot off';
     console.error('Falha ao buscar /api/metrics', e);
   }
 }

@@ -46,7 +46,14 @@ builder.WebHost.UseUrls(Url);
 var web = builder.Build();
 web.MapGet("/", (HttpContext c) => { c.Response.Headers.CacheControl = "no-store"; var id = c.Request.Query["tema"].ToString(); return Results.Text(Temas.Html(id == "" ? Temas.Current : id), "text/html; charset=utf-8"); });
 web.MapGet("/api/metrics", () => Results.Json(new { online, stale, data }));
-web.MapPost("/api/tema", async (HttpContext c) => { var b = await c.Request.ReadFromJsonAsync<TemaBody>(); if (b?.Id != null) Temas.Set(b.Id); return Results.Json(new { ok = true }); });
+web.MapPost("/api/tema", async (HttpContext c) =>
+{
+    TemaBody? b;
+    try { b = await c.Request.ReadFromJsonAsync<TemaBody>(); }
+    catch { return Results.Json(new { ok = false }, statusCode: 400); }
+    if (b?.Id != null) Temas.Set(b.Id);
+    return Results.Json(new { ok = true });
+});
 web.Start();
 var ui = new Thread(() => { Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles(); Application.Run(new DashForm(Url)); });
 ui.SetApartmentState(ApartmentState.STA); ui.Start(); ui.Join();

@@ -217,7 +217,7 @@ Removidos na reforma: `server.py`, `static/`, `tests/`, `Iniciar-IA-Monitor.bat`
 
 ### Ícone
 
-`iamonitor.png` (128×128): fundo escuro com a barra de marca em gradiente
+`iamonitor.png` (256×256): fundo escuro com a barra de marca em gradiente
 cyan→purple e o monograma "IA" — gerado via canvas no navegador (chrome-devtools)
 e salvo em `assets/icons/`; o `gerar-icone.ps1` deriva os tamanhos.
 

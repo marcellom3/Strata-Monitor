@@ -84,7 +84,7 @@ IA-Monitor/
 ├─ docs/screenshots/      prints para o README
 ├─ docs/superpowers/      design e plano da reforma 1.0.0
 ├─ .github/workflows/     build automático (GitHub Actions)
-├─ CHANGELOG.md · LICENSE · .gitignore · .gitattributes
+├─ README.md · CHANGELOG.md · LICENSE · .gitignore · .gitattributes
 └─ dist/                  saída da compilação (ignorada pelo git)
 ```
 O `iamonitor.ico` é **gerado automaticamente** de `assets/icons/iamonitor.png` a cada compilação (`scripts/gerar-icone.ps1`, tamanhos de 16 a 256 px, conforme o tamanho do PNG). Para trocar o ícone do app, da bandeja e do executável, basta substituir esse PNG.
