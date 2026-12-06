@@ -1,9 +1,11 @@
 """
-GPU Monitor Dashboard - servidor local
+IA-Monitor - servidor local do dashboard
 ----------------------------------------
 Faz polling de:
   1) GPU via `nvidia-smi` (utilização, VRAM, temperatura, power, clocks)
-  2) llama.cpp server via endpoint /metrics (Prometheus text format)
+  2) Servidor(es) de IA — detecta qual está rodando e expõe os dois:
+     - Strata (ex.: Qwen4) em http://127.0.0.1:8080 — /metrics em JSON
+     - llama.cpp (llama-server) em http://127.0.0.1:1234 — /metrics Prometheus
 
 Requisitos:
   pip install flask requests
@@ -13,11 +15,12 @@ Uso:
   Depois abra http://localhost:5150 no navegador (janela posicionada no
   monitor secundário 1920x480).
 
-Ajuste LLAMA_SERVER_URL abaixo se seu llama-server não estiver na porta 8080.
-Para o llama.cpp expor métricas, inicie o servidor com a flag --metrics, ex:
-  llama-server -m modelo.gguf --port 8080 --metrics
+O llama.cpp precisa da flag --metrics; o Strata expõe /metrics JSON
+nativamente. As URLs dos backends podem ser sobrescritas pelas variáveis
+de ambiente IA_MONITOR_STRATA_URL e IA_MONITOR_LLAMA_URL (para teste).
 """
 
+import os
 import subprocess
 import threading
 import time
@@ -25,7 +28,12 @@ import requests
 from flask import Flask, jsonify, send_from_directory
 
 # ---- CONFIG ----
-LLAMA_SERVER_URL = "http://localhost:1234"
+# URLs dos backends de IA (env vars permitem sobrescrever para teste).
+# 127.0.0.1 literal e não "localhost": o getaddrinfo deste Windows resolve
+# "localhost" como ::1 primeiro e conexões IPv6 loopback caem em timeout
+# (~1,5s perdidos por probe; ~3,0s por tick com a porta do llama fechada).
+STRATA_SERVER_URL = os.environ.get("IA_MONITOR_STRATA_URL", "http://127.0.0.1:8080")
+LLAMA_SERVER_URL = os.environ.get("IA_MONITOR_LLAMA_URL", "http://127.0.0.1:1234")
 POLL_INTERVAL_SECONDS = 1.0
 DASHBOARD_PORT = 5150
 HISTORY_LENGTH = 60  # pontos guardados para o mini-gráfico (1 por segundo = 60s)
@@ -33,10 +41,20 @@ MODEL_REFRESH_TICKS = 10  # re-busca o modelo a cada N polls (detecta troca de m
 
 app = Flask(__name__, static_folder="static")
 
+SYSTEM_OFFLINE = {
+    "cpu_pct": None, "ram_used": None, "ram_total": None,
+    "disk_read_mbps": None, "disk_write_mbps": None,
+    "pcie_rx_mbps": None, "pcie_tx_mbps": None,
+}
+
 state = {
     "gpu": {"online": False},
-    "llama": {"online": False},
-    "model": {"name": "", "ctx_limit": None, "n_params": None, "ftype": None},
+    "active": None,  # "strata" | "llamacpp" | None — qual servidor o painel apresenta
+    "backends": {
+        "strata": {"online": False},
+        "llamacpp": {"online": False},
+    },
+    "system": dict(SYSTEM_OFFLINE),
     "gpu_history": [],
     "timestamp": 0,
 }
@@ -204,18 +222,133 @@ def fetch_model():
         return None
 
 
-def poll_llama():
+# ---- STRATA ----
+_strata_prev = None  # último resultado de extract_strata (fonte do sticky)
+_strata_raw = None   # último JSON bruto do /metrics (fonte do bloco system)
+_llama_model = {"name": "", "ctx_limit": None, "n_params": None, "ftype": None}
+
+_BUSY_STATES = ("reading", "generating")
+
+
+def extract_strata(m, prev):
+    """Mapeia o JSON de /metrics do Strata para o contrato do backend.
+
+    Tolerante a chaves ausentes (engine mais velho/novo): ausente vira
+    None. `prev` é o último resultado (ou None) e sustenta o sticky de
+    prefill_tok_s e ctx_used, que só existem com requisição em andamento.
+    """
+    eng = m.get("engine") or {}
+    live = m.get("live") or {}
+    totals = m.get("totals") or {}
+    state_str = live.get("state")
+    busy = state_str in _BUSY_STATES
+
+    prompt_tokens = totals.get("prompt_tokens")
+    offered = totals.get("drafts_offered")
+    live_prompt = live.get("prompt_tokens")
+    live_gen = live.get("generated")
+    if busy and live_prompt is not None and live_gen is not None:
+        ctx_used = live_prompt + live_gen
+    elif prev:
+        ctx_used = prev.get("ctx_used")
+    else:
+        ctx_used = None
+
+    prefill = live.get("prefill_tok_s_mean")
+    if prefill is None and prev:
+        prefill = prev.get("prefill_tok_s")
+
+    return {
+        "online": True,
+        "model": eng.get("model"),
+        "version": eng.get("version"),
+        "kv": eng.get("kv"),
+        "ctx_limit": eng.get("max_context"),
+        "state": state_str,
+        "requests": (live.get("queued") or 0) + (live.get("waiting") or 0)
+                    + (1 if busy else 0),
+        "tok_s": live.get("tok_s"),
+        "prefill_tok_s": prefill,
+        "cache_hit_pct": (totals.get("reused") / prompt_tokens * 100) if prompt_tokens else None,
+        "mtp_pct": (totals.get("drafts_accepted") / offered * 100) if offered else None,
+        "ctx_used": ctx_used,
+    }
+
+
+def extract_system(m):
+    """Mapeia o bloco hardware do JSON do Strata (RAM/CPU do sistema
+    inteiro; disk/PCIe como taxas em MB/s). Ausente vira None."""
+    hw = m.get("hardware") or {}
+    return {
+        "cpu_pct": hw.get("cpu"),
+        "ram_used": hw.get("ram_used"),
+        "ram_total": hw.get("ram_total"),
+        "disk_read_mbps": hw.get("disk_read_mb"),
+        "disk_write_mbps": hw.get("disk_write_mb"),
+        "pcie_rx_mbps": hw.get("gpu_pcie_rx_mb"),
+        "pcie_tx_mbps": hw.get("gpu_pcie_tx_mb"),
+    }
+
+
+def pick_active(strata, llamacpp):
+    """Qual backend o painel apresenta. Dois online: vence o que estiver
+    gerando; empate → strata. Nenhum online → None."""
+    if strata is None and llamacpp is None:
+        return None
+    if strata is None:
+        return "llamacpp"
+    if llamacpp is None:
+        return "strata"
+    strata_busy = strata.get("state") in _BUSY_STATES
+    llama_busy = (llamacpp.get("requests_processing") or 0) > 0
+    if strata_busy and not llama_busy:
+        return "strata"
+    if llama_busy and not strata_busy:
+        return "llamacpp"
+    return "strata"
+
+
+def fetch_strata():
+    """Consulta /metrics do Strata (JSON). None se offline ou se a resposta
+    não parecer Strata (exigimos a chave "engine")."""
+    global _strata_prev, _strata_raw
+    try:
+        r = requests.get(f"{STRATA_SERVER_URL}/metrics", timeout=1.5)
+        r.raise_for_status()
+        data = r.json()
+        if not isinstance(data, dict) or "engine" not in data:
+            return None
+        result = extract_strata(data, _strata_prev)
+        _strata_prev = result
+        _strata_raw = data
+        return result
+    except Exception:
+        return None
+
+
+def poll_backends():
+    """Sonda os dois backends de IA e publica o estado unificado."""
+    global _llama_model
     tick = 0
     while True:
-        data = fetch_llama()
-        # Re-busca o modelo periodicamente para detectar troca de modelo
+        strata = fetch_strata()
+        llama = fetch_llama()
+        # Re-busca o modelo do llama.cpp periodicamente (detecta troca de modelo)
         if tick % MODEL_REFRESH_TICKS == 0:
             model = fetch_model()
             if model is not None:
-                with lock:
-                    state["model"] = model
+                _llama_model = model
         with lock:
-            state["llama"] = data
+            state["backends"]["strata"] = strata if strata is not None else {"online": False}
+            if llama.get("online"):
+                state["backends"]["llamacpp"] = {**llama, "model": _llama_model}
+            else:
+                state["backends"]["llamacpp"] = {"online": False}
+            if strata is not None:
+                state["system"] = extract_system(_strata_raw)
+            else:
+                state["system"] = dict(SYSTEM_OFFLINE)
+            state["active"] = pick_active(strata, llama if llama.get("online") else None)
         tick += 1
         time.sleep(POLL_INTERVAL_SECONDS)
 
@@ -233,6 +366,6 @@ def index():
 
 if __name__ == "__main__":
     threading.Thread(target=poll_gpu, daemon=True).start()
-    threading.Thread(target=poll_llama, daemon=True).start()
+    threading.Thread(target=poll_backends, daemon=True).start()
     print(f"Dashboard rodando em http://localhost:{DASHBOARD_PORT}")
     app.run(host="127.0.0.1", port=DASHBOARD_PORT, debug=False)
