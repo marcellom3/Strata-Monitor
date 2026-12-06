@@ -149,10 +149,9 @@ static class Temas
 {
     const string Default = "escuro";
     static readonly string Dir = Path.Combine(AppContext.BaseDirectory, "temas");
-    static readonly string Cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IA-Monitor", "tema.txt");
-    public static string Current = Load();
-    static string Load() { try { var s = File.ReadAllText(Cfg).Trim(); if (List().Any(x => x.id == s)) return s; } catch { } return Default; }
-    public static void Set(string id) { Current = id; try { Directory.CreateDirectory(Path.GetDirectoryName(Cfg)!); File.WriteAllText(Cfg, id); } catch { } }
+    // Ao iniciar, o app sempre abre no Escuro; a troca vale para a sessão atual.
+    public static string Current = Default;
+    public static void Set(string id) { Current = id; }
     static string? Read(string id)
     {
         if (!Regex.IsMatch(id, "^[a-z0-9-]+$")) return null;

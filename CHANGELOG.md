@@ -14,3 +14,4 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Workflow do GitHub Actions: compila a cada push e publica release com `.zip` em tags `v*`.
 ### Alterado
 - Painel antigo (Flask + HTML estático + .bat) substituído pelo exe; a porta do dashboard continua 5150.
+- Ao iniciar, o app sempre abre no tema Escuro (padrão); a troca de tema vale para a sessão atual.

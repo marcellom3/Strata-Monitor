@@ -57,7 +57,7 @@ O resultado fica sempre em `dist\IA-Monitor\` (`IA-Monitor.exe`), uma **pasta fi
 2. **Clique direito no ícone da bandeja:**
    - **IA-Monitor v1.0.0**: nome e versão (apenas informativo);
    - **Iniciar com Windows**: marcado = inicia sozinho 10 s após o logon, como administrador e sem UAC (cria/remove a tarefa agendada `IA-Monitor`); desmarcado = não inicia;
-   - **Temas**: Escuro (padrão) e Claro; troca na hora e a escolha fica salva;
+   - **Temas**: Escuro (padrão) e Claro; troca na hora; ao reiniciar o app, volta para o Escuro;
    - **Recarregar**: recarrega a interface;
    - **Sair**: fecha o app.
 
@@ -66,7 +66,7 @@ O resultado fica sempre em `dist\IA-Monitor\` (`IA-Monitor.exe`), uma **pasta fi
 3. Se mover a pasta do executável, desmarque e marque **Iniciar com Windows** de novo para apontar para o novo local.
 
 ## Temas
-O layout é um só (o painel completo, em pt-BR). Os **temas** mudam apenas as cores. Troque pelo **botão ao lado do relógio** ou por **clique direito na bandeja → Temas**; a escolha fica salva em `%LocalAppData%\IA-Monitor\tema.txt`.
+O layout é um só (o painel completo, em pt-BR). Os **temas** mudam apenas as cores. Troque pelo **botão ao lado do relógio** ou por **clique direito na bandeja → Temas**; a troca vale na hora e **ao reiniciar o app ele sempre abre no Escuro** (o padrão é Escuro).
 
 | Escuro (padrão) | Claro |
 |:---:|:---:|
