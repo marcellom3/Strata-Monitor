@@ -53,7 +53,7 @@ nas seções 1 e 2).
 ## 1. Instalar dependências
 
 ```bash
-cd ia-monitor
+cd IA-Monitor
 pip install -r requirements.txt
 ```
 
@@ -157,7 +157,7 @@ Windows (`shell:startup`) para subir junto com o PC.
 ## Estrutura do projeto
 
 ```
-ia-monitor/
+IA-Monitor/
 ├── server.py               # backend Flask: polling GPU + detecção Strata/llama.cpp
 ├── requirements.txt
 ├── LICENSE                 # MIT
