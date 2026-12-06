@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================
-rem GPU Monitor - inicializacao (cenario: RTX 5070 Ti +
-rem llama.cpp + monitor secundario 1920x480)
+rem IA-Monitor - inicializacao (cenario: RTX 5070 Ti +
+rem Strata/llama.cpp + monitor secundario 1920x480)
 rem
 rem 1) Sobe o server.py (minimizado no terminal)
 rem 2) Espera o Flask ficar disponivel (max. 10s)
@@ -9,7 +9,7 @@ rem 3) Abre o Chrome em modo app no monitor secundario
 rem ============================================================
 
 rem ---- 1. Sobe o servidor (janela minimizada) ----
-start "GPU Monitor" /min python server.py
+start "IA-Monitor" /min python server.py
 
 rem ---- 2. Aguarda o dashboard ficar no ar (max. 10 tentativas) ----
 set /a i=0
@@ -27,9 +27,14 @@ if %i% LSS 10 (
 )
 
 
-rem ---- 3. Abre o Chrome no monitor secundario (1920x480) ---- o monitor 2 deve estar na posição obrigatória das configurações do windows abaixo e centralizado, em relação ao monitor 1
+
 :open_chrome
-start "" chrome --app="http://localhost:5150" --window-position=0,1080 --window-size=1920,480 --force-device-scale-factor=1 --start-fullscreen --user-data-dir="C:\temp\perfil_painel_f11"
+start "" chrome --app="http://localhost:5150" --window-position=320,1440 --window-size=1920,480 --force-device-scale-factor=1 --start-fullscreen --user-data-dir="C:\temp\perfil_painel_f11"
+
+
+rem ---- 3. Abre o Chrome no monitor secundario (1920x480) ---- o monitor 2 deve estar na posição obrigatória das configurações do windows abaixo e centralizado, em relação ao monitor 1
+rem :open_chrome
+rem start "" chrome --app="http://localhost:5150" --window-position=0,1080 --window-size=1920,480 --force-device-scale-factor=1 --start-fullscreen --user-data-dir="C:\temp\perfil_painel_f11"
 
 rem ---- 3. Abre o Chrome no monitor secundario (1920x480) ---- o monitor 2 deve estar na posição obrigatória das configurações do windows ao lado direito e centralizado, em relação ao monitor 1
 rem :open_chrome
