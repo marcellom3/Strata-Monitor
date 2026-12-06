@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>GPU Monitor · RTX 5070 Ti</title>
+<title>IA-Monitor · RTX 5070 Ti</title>
 <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
 <style>
   /* ============ DESIGN TOKENS ============ */
@@ -311,6 +311,18 @@
   /* VRAM */
   .vram-row { display: flex; align-items: baseline; gap: 14px; margin-top: 2px; }
 
+  /* Memória: blocos VRAM/RAM empilhados */
+  .mem-stack { display: flex; flex-direction: column; gap: 16px; }
+  .mem-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .mem-row .kpi-label { margin-top: 0; }
+  .mem-pct {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
   /* Térmico */
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
   .duo .item .kpi-mid { margin-top: 2px; }
@@ -418,13 +430,13 @@
     <div class="brand">
       <div class="brand-mark"></div>
       <div class="brand-text">
-        <div class="title">RTX 5070 Ti</div>
-        <div class="subtitle">GPU Monitor - developed by <span class="accent">m3pixel.com.br</span></div>
+        <div class="title">IA-Monitor</div>
+        <div class="subtitle">RTX 5070 Ti - developed by <span class="accent">m3pixel.com.br</span></div>
       </div>
     </div>
     <div class="status-cluster">
       <div class="status-item"><span class="dot" id="dot-gpu"></span>GPU</div>
-      <div class="status-item"><span class="dot" id="dot-llama"></span>llama.cpp</div>
+      <div class="status-item"><span class="dot" id="dot-server"></span><span id="serverLabel">Servidor IA</span></div>
       <span id="date">--/--/----</span>
       <div id="clock">--:--:--</div>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema" title="Alternar tema">
@@ -450,14 +462,26 @@
       </div>
     </div>
 
-    <!-- VRAM -->
+    <!-- Memória: VRAM da GPU + RAM do sistema -->
     <div class="card glass">
-      <div class="card-title">VRAM</div>
-      <div class="kpi-big" id="valVram">-- <span class="unit">GB</span></div>
-      <div class="bar-bg"><div class="bar-fill" id="barVram" style="width:0%"></div></div>
-      <div class="mem-ctl" style="margin-top:10px;">
-        <span class="kpi-label">Ocupado</span>
-        <span class="val" id="valVramPct" style="font-size:22px;">--%</span>
+      <div class="card-title">Memória</div>
+      <div class="mem-stack">
+        <div class="mem-block">
+          <div class="mem-row">
+            <span class="kpi-label">VRAM</span>
+            <span class="mem-pct" id="valVramPct">--%</span>
+          </div>
+          <div class="kpi-mid" id="valVram">-- / --<span class="unit">GB</span></div>
+          <div class="bar-bg" style="margin-top:8px;"><div class="bar-fill" id="barVram" style="width:0%"></div></div>
+        </div>
+        <div class="mem-block">
+          <div class="mem-row">
+            <span class="kpi-label">RAM</span>
+            <span class="mem-pct" id="valRamPct">--%</span>
+          </div>
+          <div class="kpi-mid" id="valRam">-- / --<span class="unit">GB</span></div>
+          <div class="bar-bg" style="margin-top:8px;"><div class="bar-fill" id="barRam" style="width:0%"></div></div>
+        </div>
       </div>
     </div>
 
@@ -484,24 +508,28 @@
       </div>
     </div>
 
-    <!-- Clocks -->
+    <!-- Sistema: CPU, NVMe e PCIe (fonte: hardware do Strata) -->
     <div class="card glass">
-      <div class="card-title">Clocks</div>
+      <div class="card-title">Sistema</div>
       <div class="clocks-stack">
         <div>
-          <div class="kpi-big" id="valClockSm">--<span class="unit">MHz</span></div>
-          <div class="kpi-label">Core</div>
+          <div class="kpi-big" id="valCpu">--<span class="unit">%</span></div>
+          <div class="kpi-label">CPU</div>
         </div>
         <div>
-          <div class="kpi-big" id="valClockMem">--<span class="unit">MHz</span></div>
-          <div class="kpi-label">Memória</div>
+          <div class="kpi-mid" id="valNvme">--/--<span class="unit">MB/s</span></div>
+          <div class="kpi-label">NVMe leitura/escrita</div>
+        </div>
+        <div>
+          <div class="kpi-mid" id="valPcie">--/--<span class="unit">MB/s</span></div>
+          <div class="kpi-label">PCIe RX/TX</div>
         </div>
       </div>
     </div>
 
-    <!-- llama.cpp (identidade IA) -->
-    <div class="card ai-card" id="llamaOnline">
-      <div class="card-title">llama.cpp</div>
+    <!-- Servidor de IA (identidade roxa; conteúdo dinâmico: Strata ou llama.cpp) -->
+    <div class="card ai-card" id="aiCard" data-backend="">
+      <div class="card-title" id="aiTitle">Servidor IA</div>
       <div class="ai-head">
         <div class="model-line"><span id="valModelName">--</span> <span class="mtag" id="valModelMeta"></span></div>
       </div>
@@ -519,9 +547,24 @@
           <div class="kpi-label">Requisições</div>
         </div>
       </div>
+      <!-- linha 2 (somente Strata): cache hit, MTP e estado -->
+      <div class="ai-body" id="strataExtra" style="display:none;">
+        <div>
+          <div class="kpi-mid" id="valCacheHit">--<span class="unit">%</span></div>
+          <div class="kpi-label">Cache hit</div>
+        </div>
+        <div>
+          <div class="kpi-mid" id="valMtp">--<span class="unit">%</span></div>
+          <div class="kpi-label">MTP aceito</div>
+        </div>
+        <div>
+          <div class="kpi-mid" id="valState">--</div>
+          <div class="kpi-label">Estado</div>
+        </div>
+      </div>
       <div class="ctx-block">
         <div class="ctx-top">
-          <span class="kpi-label">Contexto (pico)</span>
+          <span class="kpi-label" id="valCtxLabel">Contexto (pico)</span>
           <span class="ctx-val"><span id="valCtx">--</span><span id="valCtxPct"></span></span>
         </div>
         <div class="bar-bg" style="margin-top:8px;"><div class="bar-fill" id="barCtx" style="width:0%"></div></div>
@@ -603,64 +646,122 @@ function fmt(n, digits=0) {
   return Number(n).toFixed(digits);
 }
 
+const GB = 1024 * 1024 * 1024;
+const SERVER_LABELS = { strata: 'Strata', llamacpp: 'llama.cpp' };
+const STATE_LABELS = { idle: 'ociosa', reading: 'lendo', generating: 'gerando', unloaded: 'descarregado' };
+
+function setCtx(used, limit, label) {
+  document.getElementById('valCtxLabel').innerText = label;
+  if (limit && used !== null && used !== undefined) {
+    const pct = used / limit * 100;
+    document.getElementById('valCtx').innerText = fmt(used/1000, 1) + 'K/' + Math.round(limit/1000) + 'K';
+    document.getElementById('valCtxPct').innerText = ' (' + fmt(pct) + '%)';
+    document.getElementById('barCtx').style.width = pct + '%';
+  } else {
+    document.getElementById('valCtx').innerText = '--';
+    document.getElementById('valCtxPct').innerText = '';
+    document.getElementById('barCtx').style.width = '0%';
+  }
+}
+
 async function tick() {
   try {
     const res = await fetch('/api/stats');
     const data = await res.json();
     const gpu = data.gpu || {};
-    const llama = data.llama || {};
+    const sys = data.system || {};
+    const backends = data.backends || {};
+    const active = data.active;
+    const activeBackend = active ? (backends[active] || {}) : {};
+    const activeOnline = !!activeBackend.online;
 
+    // Topbar: GPU + servidor de IA ativo
     document.getElementById('dot-gpu').className = 'dot ' + (gpu.online ? 'on' : 'off');
-    document.getElementById('dot-llama').className = 'dot ' + (llama.online ? 'on' : 'off');
+    document.getElementById('dot-server').className = 'dot ' + (activeOnline ? 'on' : 'off');
+    const serverLabel = active ? SERVER_LABELS[active] : 'Servidor IA';
+    document.getElementById('serverLabel').innerText = serverLabel;
+    document.getElementById('aiTitle').innerText = serverLabel;
+    document.getElementById('aiCard').setAttribute('data-backend', active || '');
 
+    // GPU
     if (gpu.online) {
       document.getElementById('valUtil').innerHTML = fmt(gpu.util_gpu) + '<span class="unit">%</span>';
       document.getElementById('valMemCtl').innerText = fmt(gpu.util_mem) + '%';
       ringDraw(document.getElementById('ringUtil'), gpu.util_gpu || 0);
 
-      const vramPct = gpu.vram_total ? (gpu.vram_used / gpu.vram_total * 100) : 0;
-      document.getElementById('valVram').innerHTML = fmt(gpu.vram_used/1024, 1) + ' / ' + fmt(gpu.vram_total/1024, 1) + ' <span class="unit">GB</span>';
-      document.getElementById('barVram').style.width = vramPct + '%';
-      document.getElementById('valVramPct').innerText = fmt(vramPct) + '%';
-
       document.getElementById('valTemp').innerText = fmt(gpu.temp) + '°C';
       document.getElementById('valFan').innerText = gpu.fan !== null ? fmt(gpu.fan) + '%' : 'N/A';
       document.getElementById('valPower').innerText = fmt(gpu.power_draw) + ' W';
       document.getElementById('valPowerLimit').innerText = fmt(gpu.power_limit) + ' W';
-      document.getElementById('valClockSm').innerText = fmt(gpu.clock_sm) + ' MHz';
-      document.getElementById('valClockMem').innerText = fmt(gpu.clock_mem) + ' MHz';
+
+      const vramPct = gpu.vram_total ? (gpu.vram_used / gpu.vram_total * 100) : 0;
+      document.getElementById('valVram').innerHTML = fmt(gpu.vram_used/1024, 1) + ' / ' + fmt(gpu.vram_total/1024, 1) + '<span class="unit">GB</span>';
+      document.getElementById('barVram').style.width = vramPct + '%';
+      document.getElementById('valVramPct').innerText = fmt(vramPct) + '%';
     }
 
-    // Modelo + contexto (independente do status de métricas)
-    const model = data.model || {};
-    document.getElementById('valModelName').innerText = model.name || '--';
-    const meta = [];
-    if (model.n_params) meta.push((model.n_params / 1e9).toFixed(1) + 'B');
-    if (model.ftype) meta.push(model.ftype);
-    document.getElementById('valModelMeta').innerText = meta.length ? '· ' + meta.join(' · ') : '';
-
-    const ctxLimit = model.ctx_limit;
-    const ctxUsed = llama.ctx_used;
-    if (ctxLimit && ctxUsed !== null && ctxUsed !== undefined) {
-      const pct = ctxUsed / ctxLimit * 100;
-      document.getElementById('valCtx').innerText = fmt(ctxUsed/1000, 1) + 'K/' + Math.round(ctxLimit/1000) + 'K';
-      document.getElementById('valCtxPct').innerText = ' (' + fmt(pct) + '%)';
-      document.getElementById('barCtx').style.width = pct + '%';
+    // RAM do sistema (fonte: hardware do Strata); sem dados → "--" e barra 0%
+    if (sys.ram_total) {
+      const ramPct = sys.ram_used ? (sys.ram_used / sys.ram_total * 100) : 0;
+      document.getElementById('valRam').innerHTML = fmt(sys.ram_used/GB, 1) + ' / ' + fmt(sys.ram_total/GB, 1) + '<span class="unit">GB</span>';
+      document.getElementById('barRam').style.width = ramPct + '%';
+      document.getElementById('valRamPct').innerText = fmt(ramPct) + '%';
     } else {
-      document.getElementById('valCtx').innerText = '--';
-      document.getElementById('valCtxPct').innerText = '';
-      document.getElementById('barCtx').style.width = '0%';
+      document.getElementById('valRam').innerHTML = '-- / --<span class="unit">GB</span>';
+      document.getElementById('barRam').style.width = '0%';
+      document.getElementById('valRamPct').innerText = '--%';
     }
 
-    if (llama.online) {
-      document.getElementById('valPromptTps').innerText = (llama.prompt_tps === null || llama.prompt_tps === undefined) ? '--' : fmt(llama.prompt_tps, 1);
-      document.getElementById('valPredTps').innerText = (llama.predicted_tps === null || llama.predicted_tps === undefined) ? '--' : fmt(llama.predicted_tps, 1);
-      const totalReq = (llama.requests_processing||0) + (llama.requests_deferred||0);
+    // Sistema: CPU, NVMe (leitura/escrita) e PCIe (RX/TX)
+    document.getElementById('valCpu').innerHTML = fmt(sys.cpu_pct) + '<span class="unit">%</span>';
+    document.getElementById('valNvme').innerHTML = fmt(sys.disk_read_mbps, 1) + '/' + fmt(sys.disk_write_mbps, 1) + '<span class="unit">MB/s</span>';
+    document.getElementById('valPcie').innerHTML = fmt(sys.pcie_rx_mbps, 1) + '/' + fmt(sys.pcie_tx_mbps, 1) + '<span class="unit">MB/s</span>';
+
+    // Card IA — conteúdo conforme o backend ativo
+    const strataExtra = document.getElementById('strataExtra');
+    if (active === 'strata' && activeOnline) {
+      const s = activeBackend;
+      document.getElementById('valModelName').innerText = s.model || '--';
+      const meta = [];
+      if (s.version) meta.push('Strata ' + s.version);
+      if (s.kv) meta.push('KV ' + s.kv);
+      if (s.ctx_limit) meta.push(Math.round(s.ctx_limit / 1000) + 'K ctx');
+      document.getElementById('valModelMeta').innerText = meta.length ? '· ' + meta.join(' · ') : '';
+
+      document.getElementById('valPromptTps').innerText = fmt(s.prefill_tok_s, 1);
+      document.getElementById('valPredTps').innerText = fmt(s.tok_s, 1);
+      document.getElementById('valReq').innerText = (s.requests === null || s.requests === undefined) ? '--' : s.requests;
+      document.getElementById('valCacheHit').innerHTML = fmt(s.cache_hit_pct, 1) + '<span class="unit">%</span>';
+      document.getElementById('valMtp').innerHTML = fmt(s.mtp_pct, 1) + '<span class="unit">%</span>';
+      document.getElementById('valState').innerText = s.state ? (STATE_LABELS[s.state] || s.state) : '--';
+      strataExtra.style.display = '';
+      setCtx(s.ctx_used, s.ctx_limit, 'Contexto');
+    } else if (active === 'llamacpp' && activeOnline) {
+      const l = activeBackend;
+      const model = l.model || {};
+      document.getElementById('valModelName').innerText = model.name || '--';
+      const meta = [];
+      if (model.n_params) meta.push((model.n_params / 1e9).toFixed(1) + 'B');
+      if (model.ftype) meta.push(model.ftype);
+      document.getElementById('valModelMeta').innerText = meta.length ? '· ' + meta.join(' · ') : '';
+
+      document.getElementById('valPromptTps').innerText = fmt(l.prompt_tps, 1);
+      document.getElementById('valPredTps').innerText = fmt(l.predicted_tps, 1);
+      const totalReq = (l.requests_processing || 0) + (l.requests_deferred || 0);
       document.getElementById('valReq').innerText = totalReq;
+      strataExtra.style.display = 'none';
+      setCtx(l.ctx_used, model.ctx_limit, 'Contexto (pico)');
     } else {
+      document.getElementById('valModelName').innerText = '--';
+      document.getElementById('valModelMeta').innerText = '';
       document.getElementById('valPromptTps').innerText = '--';
       document.getElementById('valPredTps').innerText = '--';
       document.getElementById('valReq').innerText = 'offline';
+      document.getElementById('valCacheHit').innerHTML = '--<span class="unit">%</span>';
+      document.getElementById('valMtp').innerHTML = '--<span class="unit">%</span>';
+      document.getElementById('valState').innerText = '--';
+      strataExtra.style.display = 'none';
+      setCtx(null, null, 'Contexto (pico)');
     }
 
     sparklineDraw(document.getElementById('sparkline'), data.gpu_history || []);
