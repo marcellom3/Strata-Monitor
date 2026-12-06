@@ -60,6 +60,9 @@ O resultado fica sempre em `dist\IA-Monitor\` (`IA-Monitor.exe`), uma **pasta fi
    - **Temas**: Escuro (padrão) e Claro; troca na hora e a escolha fica salva;
    - **Recarregar**: recarrega a interface;
    - **Sair**: fecha o app.
+
+   ![Menu da bandeja: nome/versão, Iniciar com Windows, Temas, Recarregar e Sair](docs/screenshots/bandeja-autostart.png)
+
 3. Se mover a pasta do executável, desmarque e marque **Iniciar com Windows** de novo para apontar para o novo local.
 
 ## Temas
