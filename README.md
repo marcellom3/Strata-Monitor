@@ -68,9 +68,13 @@ O resultado fica sempre em `dist\Strata-Monitor\` (`Strata-Monitor.exe`), uma **
 ## Temas
 O layout é um só (o painel completo, em pt-BR). Os **temas** mudam apenas as cores. Troque pelo **botão ao lado do relógio** ou por **clique direito na bandeja → Temas**; a troca vale na hora e **ao reiniciar o app ele sempre abre no Escuro** (o padrão é Escuro).
 
-| Escuro (padrão) | Claro |
-|:---:|:---:|
-| ![Tema escuro](docs/screenshots/painel-escuro.png) | ![Tema claro](docs/screenshots/painel-claro.png) |
+**Escuro (padrão)**
+
+![Tema escuro](docs/screenshots/painel-escuro.png)
+
+**Claro**
+
+![Tema claro](docs/screenshots/painel-claro.png)
 
 - **Onde ficam:** um `.html` por tema em `src/StrataMonitor/temas/` (embutidos no exe). Têm o mesmo desenho, mudando só a paleta.
 - **Adicionar sem recompilar:** crie a pasta `temas` ao lado do `Strata-Monitor.exe` e coloque ali um `.html`. Ele aparece no menu; se tiver o mesmo nome de um embutido, substitui o embutido. O nome exibido vem de `<meta name="tema-nome" content="Meu tema">`, e o arquivo deve usar só `a-z`, `0-9` e `-`.
