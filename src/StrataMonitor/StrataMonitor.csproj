@@ -15,22 +15,22 @@
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
 
-    <AssemblyName>IA-Monitor</AssemblyName>
-    <RootNamespace>IAMonitor</RootNamespace>
+    <AssemblyName>Strata-Monitor</AssemblyName>
+    <RootNamespace>StrataMonitor</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>iamonitor.ico</ApplicationIcon>
+    <ApplicationIcon>stratamonitor.ico</ApplicationIcon>
 
     <!-- Versão única do projeto (SemVer). Atualize aqui e no CHANGELOG.md a cada release. -->
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
-    <Product>IA-Monitor</Product>
+    <Product>Strata-Monitor</Product>
     <Description>Dashboard Strata para o minimonitor ZeroMOD 1920x480</Description>
     <Copyright>Copyright (c) 2026 m3pixel</Copyright>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
     <EmbeddedResource Include="temas\*.html" LogicalName="tema.%(Filename)" />
-    <EmbeddedResource Include="iamonitor.ico" LogicalName="iamonitor.ico" />
+    <EmbeddedResource Include="stratamonitor.ico" LogicalName="stratamonitor.ico" />
   </ItemGroup>
 </Project>

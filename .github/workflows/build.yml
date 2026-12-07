@@ -21,10 +21,10 @@ jobs:
       - name: Empacotar
         shell: pwsh
         run: |
-          [xml]$x = Get-Content src/IAMonitor/IAMonitor.csproj
+          [xml]$x = Get-Content src/StrataMonitor/StrataMonitor.csproj
           $ver = @($x.Project.PropertyGroup.Version)[0]
-          Compress-Archive -Path "dist/IA-Monitor/*" -DestinationPath "IA-Monitor-v$ver.zip"
-          "ASSET=IA-Monitor-v$ver.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Compress-Archive -Path "dist/Strata-Monitor/*" -DestinationPath "Strata-Monitor-v$ver.zip"
+          "ASSET=Strata-Monitor-v$ver.zip" | Out-File -FilePath $env:GITHUB_ENV -Append
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ASSET }}

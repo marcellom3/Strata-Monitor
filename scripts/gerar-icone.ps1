@@ -1,8 +1,8 @@
-# Gera src\IAMonitor\iamonitor.ico a partir de assets\icons\iamonitor.png (PNG dentro do ICO, tamanhos 16 a 256).
+# Gera src\StrataMonitor\stratamonitor.ico a partir de assets\icons\stratamonitor.png (PNG dentro do ICO, tamanhos 16 a 256).
 # Chamado automaticamente pelo build.ps1; pode ser rodado sozinho. Para trocar o ícone, basta substituir o PNG.
 param(
-    [string]$Png = (Join-Path (Split-Path $PSScriptRoot -Parent) "assets\icons\iamonitor.png"),
-    [string]$Ico = (Join-Path (Split-Path $PSScriptRoot -Parent) "src\IAMonitor\iamonitor.ico")
+    [string]$Png = (Join-Path (Split-Path $PSScriptRoot -Parent) "assets\icons\stratamonitor.png"),
+    [string]$Ico = (Join-Path (Split-Path $PSScriptRoot -Parent) "src\StrataMonitor\stratamonitor.ico")
 )
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path $Png)) { throw "Ícone não encontrado: $Png" }

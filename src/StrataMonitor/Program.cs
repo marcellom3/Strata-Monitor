@@ -3,13 +3,13 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Text.Json.Nodes;
 
-using var mtx = new Mutex(true, "IAMonitor.single", out var first);
+using var mtx = new Mutex(true, "StrataMonitor.single", out var first);
 if (!first) return;
 AppDomain.CurrentDomain.UnhandledException += (_, e) => File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "error.log"), e.ExceptionObject + "\n");
 
 const string Url = "http://127.0.0.1:5150";
 const int PollMs = 1000;
-var strataUrl = Environment.GetEnvironmentVariable("IA_MONITOR_STRATA_URL") ?? "http://127.0.0.1:8080";
+var strataUrl = Environment.GetEnvironmentVariable("STRATA_MONITOR_STRATA_URL") ?? "http://127.0.0.1:8080";
 var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(1500) };
 
 // Estado do coletor: último snapshot bom + flags online/stale + sticky do prefill.
@@ -64,9 +64,9 @@ record TemaBody(string Id);
 class DashForm : Form
 {
     readonly WebView2 wv = new() { Dock = DockStyle.Fill };
-    static System.Drawing.Icon LoadIcon(int size) { using var r = typeof(DashForm).Assembly.GetManifestResourceStream("iamonitor.ico")!; return new System.Drawing.Icon(r, size, size); }
+    static System.Drawing.Icon LoadIcon(int size) { using var r = typeof(DashForm).Assembly.GetManifestResourceStream("stratamonitor.ico")!; return new System.Drawing.Icon(r, size, size); }
     static string Ver => typeof(DashForm).Assembly.GetName().Version!.ToString(3);
-    const string TaskName = "IA-Monitor";
+    const string TaskName = "Strata-Monitor";
     static int Schtasks(string args)
     {
         try { using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("schtasks.exe", args) { CreateNoWindow = true, UseShellExecute = false }); p!.WaitForExit(15000); return p.ExitCode; }
@@ -82,29 +82,29 @@ class DashForm : Form
         var xml = $"""
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>IA-Monitor - dashboard Strata do monitor ZeroMOD</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Strata-Monitor - dashboard Strata do monitor ZeroMOD</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{E(user)}</UserId><Delay>PT10S</Delay></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>{E(user)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><StartWhenAvailable>true</StartWhenAvailable><Enabled>true</Enabled></Settings>
   <Actions Context="Author"><Exec><Command>{E(exe)}</Command><WorkingDirectory>{E(Path.GetDirectoryName(exe)!)}</WorkingDirectory></Exec></Actions>
 </Task>
 """;
-        var f = Path.Combine(Path.GetTempPath(), "iamonitor-task.xml");
+        var f = Path.Combine(Path.GetTempPath(), "stratamonitor-task.xml");
         try { File.WriteAllText(f, xml, System.Text.Encoding.Unicode); return Schtasks($"/Create /TN {TaskName} /XML \"{f}\" /F") == 0; }
         finally { try { File.Delete(f); } catch { } }
     }
-    readonly NotifyIcon tray = new() { Icon = LoadIcon(System.Windows.Forms.SystemInformation.SmallIconSize.Width), Text = "IA-Monitor v" + Ver, Visible = true };
+    readonly NotifyIcon tray = new() { Icon = LoadIcon(System.Windows.Forms.SystemInformation.SmallIconSize.Width), Text = "Strata-Monitor v" + Ver, Visible = true };
     public DashForm(string url)
     {
         Icon = LoadIcon(32); FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; ShowInTaskbar = false; BackColor = System.Drawing.Color.Black;
         Controls.Add(wv);
         var m = new ContextMenuStrip();
-        var title = new ToolStripLabel("IA-Monitor v" + Ver) { Font = new Font(m.Font, FontStyle.Bold) };
+        var title = new ToolStripLabel("Strata-Monitor v" + Ver) { Font = new Font(m.Font, FontStyle.Bold) };
         var auto = new ToolStripMenuItem("Iniciar com Windows");
         auto.Click += (_, _) =>
         {
             var want = !AutostartOn();
-            if (!AutostartSet(want)) tray.ShowBalloonTip(4000, "IA-Monitor", "Não foi possível alterar o início com o Windows.", ToolTipIcon.Warning);
+            if (!AutostartSet(want)) tray.ShowBalloonTip(4000, "Strata-Monitor", "Não foi possível alterar o início com o Windows.", ToolTipIcon.Warning);
             auto.Checked = AutostartOn();
         };
         var temaMenu = new ToolStripMenuItem("Temas");
@@ -127,7 +127,7 @@ class DashForm : Form
         Load += async (_, _) =>
         {
             Place();
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IA-Monitor", "wv2"));
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Strata-Monitor", "wv2"));
             await wv.EnsureCoreWebView2Async(env);
             var st = wv.CoreWebView2.Settings; st.AreDefaultContextMenusEnabled = false; st.IsZoomControlEnabled = false; st.IsStatusBarEnabled = false; st.AreBrowserAcceleratorKeysEnabled = false;
             wv.Source = new Uri(url);
@@ -144,7 +144,7 @@ class DashForm : Form
     }
 }
 
-// Temas: arquivos .html embutidos (src/IAMonitor/temas) + qualquer .html na pasta "temas" ao lado do exe (esta tem prioridade).
+// Temas: arquivos .html embutidos (src/StrataMonitor/temas) + qualquer .html na pasta "temas" ao lado do exe (esta tem prioridade).
 static class Temas
 {
     const string Default = "escuro";

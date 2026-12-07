@@ -1,9 +1,9 @@
-# IA-Monitor 1.0.0 — Design da reforma (2026-12-06)
+# Strata-Monitor 1.0.0 — Design da reforma (2026-12-06)
 
 ## Intent e porquê
 
-O IA-Monitor atual (Flask + HTML estático + .bat) vira um app único com a lógica
-do ZeroDash: um `IA-Monitor.exe` na bandeja do sistema, janela WebView2 encaixada
+O Strata-Monitor atual (Flask + HTML estático + .bat) vira um app único com a lógica
+do ZeroDash: um `Strata-Monitor.exe` na bandeja do sistema, janela WebView2 encaixada
 no minimonitor ZeroMOD 1920×480, servidor local a 1 Hz e **Strata como fonte
 única** de dados. O painel vive ao lado da estação de inferência e mostra as
 principais estatísticas da página `#monitor` do Strata em fontes legíveis.
@@ -18,13 +18,13 @@ principais estatísticas da página `#monitor` do Strata em fontes legíveis.
 - Mecânica ZeroDash: janela sem borda no monitor de exatamente 1920×480; bandeja
   com versão, "Iniciar com Windows" (tarefa agendada), Temas, Recarregar, Sair;
   instância única; `error.log`; temas embutidos + pasta de override;
-  `build.ps1` → `dist\IA-Monitor\`; versão no csproj; CHANGELOG; GitHub Actions.
+  `build.ps1` → `dist\Strata-Monitor\`; versão no csproj; CHANGELOG; GitHub Actions.
 - Claro/escuro: botão sol/lua ao lado do relógio (como hoje) **e** submenu Temas
   na bandeja, compartilhando a mesma persistência.
 
 ## Non-goals / anti-goals
 
-- Sem instalador MSI/Inno — a "instalação" é a pasta fixa `dist\IA-Monitor\` +
+- Sem instalador MSI/Inno — a "instalação" é a pasta fixa `dist\Strata-Monitor\` +
   tarefa de autostart criada pela bandeja.
 - Sem nvidia-smi e sem llama.cpp (Strata é a fonte única).
 - Sem FPS/RTSS (não existe no Strata).
@@ -59,7 +59,7 @@ companion usando dados ao vivo; Opção B (rail + grade 3×2) ficou de fora.
 ### Fonte de dados — `/metrics` do Strata (única)
 
 Coletor C# a 1 Hz (`PeriodicTimer` + `HttpClient`), timeout 1.5 s, porta
-sobrescrevível por `IA_MONITOR_STRATA_URL` (default `http://127.0.0.1:8080`).
+sobrescrevível por `STRATA_MONITOR_STRATA_URL` (default `http://127.0.0.1:8080`).
 Em falha: mantém o último snapshot e marca `stale`.
 
 | Bloco | Chaves usadas |
@@ -100,7 +100,7 @@ contra `http://127.0.0.1:8080/metrics`:
 
 ### Cards do Layout A
 
-- **Topbar:** marca "IA-Monitor" + subtítulo "RTX 5070 Ti - developed by
+- **Topbar:** marca "Strata-Monitor" + subtítulo "RTX 5070 Ti - developed by
   m3pixel.com.br" (acento verde); bolinha verde quando `/metrics` responde;
   data e relógio no cliente; botão tema (sol/lua) ao lado do relógio.
 - **Modelo:** `engine.model` (mono, ellipsis); chip de estado com `live.state`
@@ -165,24 +165,24 @@ O coletor guarda o último snapshot bem-sucedido. `GET /api/metrics` devolve
 - `temas/escuro.html` (default) e `temas/claro.html`, embutidos como
   `tema.<id>` (mesmo mecanismo do ZeroDash); pasta `temas` ao lado do exe
   sobrescreve; nome no menu via `<meta name="tema-nome">`.
-- Persistência em `LocalAppData\IA-Monitor\tema.txt`.
+- Persistência em `LocalAppData\Strata-Monitor\tema.txt`.
 - Botão da página → `POST /api/tema` + reload; menu Temas da bandeja → `Temas.Set`
   + reload do WebView2. Paletas: escura = tokens atuais do painel; clara =
   override `[data-theme=light]` atual.
 
 ### Bandeja e autostart
 
-- `NotifyIcon` com `iaMonitor.ico`; menu: rótulo em negrito "IA-Monitor
-  v1.0.0"; **Iniciar com Windows** (liga/desliga tarefa agendada `IA-Monitor`:
+- `NotifyIcon` com `stratamonitor.ico`; menu: rótulo em negrito "Strata-Monitor
+  v1.0.0"; **Iniciar com Windows** (liga/desliga tarefa agendada `Strata-Monitor`:
   LogonTrigger com delay PT10S, RunLevel HighestAvailable, InteractiveToken;
   estado conferido via `schtasks /Query`); **Temas**; **Recarregar**; **Sair**.
-- Mutex `IAMonitor.single`; `UnhandledException` → `error.log` em
+- Mutex `StrataMonitor.single`; `UnhandledException` → `error.log` em
   `AppContext.BaseDirectory`.
 
 ### Janela
 
 - `DashForm` sem borda, `ShowInTaskbar=false`, fundo preto; WebView2 `Dock.Fill`;
-  user data folder `LocalAppData\IA-Monitor\wv2`; settings: sem menu de contexto
+  user data folder `LocalAppData\Strata-Monitor\wv2`; settings: sem menu de contexto
   padrão, sem zoom, sem status bar, sem teclas de acelerador.
 - `Place()` a cada 5 s: primeiro screen com `Bounds` 1920×480; se não existir,
   `Hide()` (nunca invade o monitor principal).
@@ -190,9 +190,9 @@ O coletor guarda o último snapshot bem-sucedido. `GET /api/metrics` devolve
 ### Build, CI e versão
 
 - `scripts/build.ps1`: avisa se o processo estiver aberto, roda
-  `gerar-icone.ps1`, limpa `dist\IA-Monitor`, `dotnet publish -c Release -o
-  dist\IA-Monitor`.
-- `scripts/gerar-icone.ps1`: `assets/icons/iamonitor.png` → ico 16–256 px.
+  `gerar-icone.ps1`, limpa `dist\Strata-Monitor`, `dotnet publish -c Release -o
+  dist\Strata-Monitor`.
+- `scripts/gerar-icone.ps1`: `assets/icons/stratamonitor.png` → ico 16–256 px.
 - `.github/workflows/build.yml`: compila a cada push; tag `v*` publica release
   com zip (espelho do ZeroDash).
 - `<Version>1.0.0</Version>` no csproj + entrada 1.0.0 no `CHANGELOG.md`.
@@ -200,10 +200,10 @@ O coletor guarda o último snapshot bem-sucedido. `GET /api/metrics` devolve
 ### Estrutura do repositório
 
 ```
-IA-Monitor/
-├─ src/IAMonitor/          Program.cs, IAMonitor.csproj, app.manifest, iamonitor.ico
+Strata-Monitor/
+├─ src/StrataMonitor/          Program.cs, StrataMonitor.csproj, app.manifest, stratamonitor.ico
 │  └─ temas/               escuro.html, claro.html
-├─ assets/icons/           iamonitor.png
+├─ assets/icons/           stratamonitor.png
 ├─ scripts/                build.ps1, gerar-icone.ps1
 ├─ docs/screenshots/       prints para o README
 ├─ .github/workflows/      build.yml
@@ -212,12 +212,12 @@ IA-Monitor/
 └─ dist/                   saída da compilação (ignorada pelo git)
 ```
 
-Removidos na reforma: `server.py`, `static/`, `tests/`, `Iniciar-IA-Monitor.bat`.
+Removidos na reforma: `server.py`, `static/`, `tests/`, `Iniciar-Strata-Monitor.bat`.
 `.gitignore` ganha `dist/` (já tem `.superpowers/`).
 
 ### Ícone
 
-`iamonitor.png` (256×256): fundo escuro com a barra de marca em gradiente
+`stratamonitor.png` (256×256): fundo escuro com a barra de marca em gradiente
 cyan→purple e o monograma "IA" — gerado via canvas no navegador (chrome-devtools)
 e salvo em `assets/icons/`; o `gerar-icone.ps1` deriva os tamanhos.
 
@@ -226,7 +226,7 @@ e salvo em `assets/icons/`; o `gerar-icone.ps1` deriva os tamanhos.
 1. `scripts\build.ps1`.
 2. Encerrar o Flask velho (processo na 5150) e as janelas Chrome do perfil
    `perfil_painel_f11`.
-3. Rodar `dist\IA-Monitor\IA-Monitor.exe`.
+3. Rodar `dist\Strata-Monitor\Strata-Monitor.exe`.
 4. Conferir: janela no ZeroMOD, bolinha verde, dados ao vivo, toggle claro/escuro
    persistindo, itens da bandeja funcionando.
 5. "Iniciar com Windows" fica a critério do usuário no menu da bandeja.

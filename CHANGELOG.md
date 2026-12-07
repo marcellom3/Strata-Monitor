@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [1.0.0] - 2026-12-06
 ### Adicionado
-- Primeira versão em C#/.NET 8: `IA-Monitor.exe` único com temas embutidos.
+- Primeira versão em C#/.NET 8: `Strata-Monitor.exe` único com temas embutidos.
 - Coletor do Strata a 1 Hz (fonte única dos dados; nvidia-smi e llama.cpp descartados), com prefill sticky.
 - Layout em 6 cards (Modelo, Velocidade, GPU, Memória, Contexto, Sistema) + tabela de requests recentes + telemetria de GPU no rodapé.
 - Janela WebView2 sem borda encaixada no monitor ZeroMOD 1920×480 (oculta se ele não existir).
